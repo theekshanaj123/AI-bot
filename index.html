@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>GPV Buddy</title>
+    <script src="config.js"></script>
+    <script src="gpvKnowledge.js"></script>
+    <!-- optional: window.GPV_CONFIG={key:"..."} (keep out of git) -->
+    <style>
+      :root {
+        --bg1: #e8f6f0;
+        --bg2: #e3ecfa;
+        --ink: #0b3d3a;
+        --card: #ffffffd9;
+        --brand: #0a9d6b;
+        --b1: #fff;
+        --b2: #d5dbe5;
+        --sh: #0b3d3a;
+        --line: #0b3d3a22;
+      }
+      :root[data-theme="dark"] {
+        --bg1: #0b1a1c;
+        --bg2: #10162b;
+        --ink: #dff6ee;
+        --card: #1b2b30e6;
+        --b1: #f3f5f9;
+        --b2: #a9b2c1;
+        --sh: #000;
+        --line: #ffffff22;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        font: 16px system-ui, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, var(--bg1), var(--bg2));
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+      }
+      header svg {
+        height: 28px;
+      }
+      header small {
+        font-weight: 500;
+        opacity: 0.6;
+      }
+      #status {
+        margin-left: auto;
+        font-weight: 500;
+        font-size: 14px;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        display: flex;
+        justify-content: center;
+      }
+      #robot {
+        height: 100%;
+        width: 100%;
+        max-width: 760px;
+      }
+      #bubbles {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 6px;
+        width: min(94%, 560px);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: none;
+      }
+      #bubbles.off {
+        display: none;
+      }
+      .b {
+        padding: 8px 12px;
+        border-radius: 16px;
+        background: var(--card);
+        max-width: 85%;
+        font-size: 15px;
+        line-height: 1.35;
+        box-shadow: 0 2px 8px #0001;
+      }
+      .b.user {
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+      }
+      .b.bot {
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+      }
+      #bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px 14px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 9px 14px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 2px;
+      }
+      #mic {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--card);
+        font-size: 14px;
+      }
+      #dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e5484d;
+      }
+      #mic.on #dot {
+        background: #22c55e;
+        animation: p 1.6s infinite;
+      }
+      @keyframes p {
+        50% {
+          box-shadow: 0 0 0 6px #22c55e33;
+        }
+      }
+      #meter {
+        width: 60px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      #meter i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--brand);
+      }
+      #toast {
+        position: fixed;
+        top: 64px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 92%;
+        background: #b42318;
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 12px;
+        z-index: 9;
+      }
+      #celebration {
+        position: fixed;
+        inset: 0;
+        z-index: 8;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #fireworks {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #gate {
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(160deg, var(--bg1), var(--bg2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 5;
+        padding: 20px;
+      }
+      #gate div {
+        max-width: 420px;
+        text-align: center;
+        background: var(--card);
+        padding: 28px;
+        border-radius: 24px;
+      }
+      #gate button,
+      dialog .pri {
+        background: var(--brand);
+        color: #fff;
+        border: 0;
+        padding: 12px 22px;
+        font-weight: 600;
+      }
+      #dbg {
+        position: fixed;
+        right: 10px;
+        top: 60px;
+        background: var(--card);
+        padding: 8px;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        z-index: 6;
+      }
+      dialog {
+        border: 0;
+        border-radius: 20px;
+        background: var(--bg1);
+        color: var(--ink);
+        max-width: 420px;
+        width: 92%;
+      }
+      dialog label {
+        display: block;
+        margin: 10px 0 4px;
+        font-size: 14px;
+      }
+      dialog input,
+      dialog select {
+        width: 100%;
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        font: inherit;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body data-state="idle">
+    <header>
+      <svg
+        id="logo"
+        viewBox="0 0 40 36"
+        fill="none"
+        stroke="#0a9d6b"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M2 2l16 16L2 34M7 2l16 16L7 34M12 2l16 16-16 16M17 2l16 16-16 16M22 2l16 16-16 16"
+        />
+      </svg>
+      <span>GPV <small>Electronics · Buddy</small></span
+      ><span id="status" aria-live="polite">Waking up…</span>
+    </header>
+    <main>
+      <svg
+        id="robot"
+        viewBox="0 0 400 520"
+        role="img"
+        aria-label="GPV Buddy, a friendly robot"
+      >
+        <defs>
+          <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color: var(--b1)" />
+            <stop offset="1" style="stop-color: var(--b2)" />
+          </linearGradient>
+          <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#27456f" />
+            <stop offset="1" stop-color="#0b1730" />
+          </linearGradient>
+          <radialGradient id="eg">
+            <stop offset="0" stop-color="#37e8ff" />
+            <stop offset="1" stop-color="#37e8ff" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <g id="rip" fill="none" stroke="#37e8ff">
+          <circle cx="200" cy="165" r="100" />
+          <circle cx="200" cy="165" r="100" />
+          <circle cx="200" cy="165" r="100" />
+          <circle cx="200" cy="165" r="100" />
+        </g>
+        <ellipse
+          id="shadow"
+          cx="200"
+          cy="492"
+          rx="90"
+          ry="14"
+          style="fill: var(--sh)"
+          fill-opacity=".18"
+        />
+        <g id="bot">
+          <rect
+            x="92"
+            y="300"
+            width="34"
+            height="120"
+            rx="17"
+            fill="url(#gb)"
+            transform="rotate(14 109 310)"
+          />
+          <rect
+            x="274"
+            y="300"
+            width="34"
+            height="120"
+            rx="17"
+            fill="url(#gb)"
+            transform="rotate(-14 291 310)"
+          />
+          <rect
+            x="178"
+            y="250"
+            width="44"
+            height="50"
+            rx="14"
+            style="fill: var(--b2)"
+          />
+          <path
+            d="M200 285C275 285 295 380 280 425C266 468 134 468 120 425C105 380 125 285 200 285Z"
+            fill="url(#gb)"
+          />
+          <path
+            d="M176 345l26 26-26 26M190 345l26 26-26 26M204 345l26 26-26 26"
+            fill="none"
+            stroke="#0a9d6b"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            opacity=".9"
+          />
+          <g id="head">
+            <rect
+              x="52"
+              y="165"
+              width="44"
+              height="72"
+              rx="22"
+              fill="url(#gb)"
+            />
+            <rect
+              x="304"
+              y="165"
+              width="44"
+              height="72"
+              rx="22"
+              fill="url(#gb)"
+            />
+            <rect
+              id="eL"
+              x="58"
+              y="171"
+              width="32"
+              height="60"
+              rx="16"
+              fill="url(#eg)"
+              opacity="0"
+            />
+            <rect
+              id="eR"
+              x="310"
+              y="171"
+              width="32"
+              height="60"
+              rx="16"
+              fill="url(#eg)"
+              opacity="0"
+            />
+            <rect
+              x="172"
+              y="46"
+              width="56"
+              height="38"
+              rx="19"
+              fill="url(#gb)"
+            />
+            <rect
+              x="82"
+              y="64"
+              width="236"
+              height="200"
+              rx="92"
+              fill="url(#gb)"
+            />
+            <ellipse
+              cx="148"
+              cy="90"
+              rx="38"
+              ry="9"
+              fill="#fff"
+              opacity=".55"
+              transform="rotate(-22 148 90)"
+            />
+            <rect
+              x="110"
+              y="100"
+              width="180"
+              height="130"
+              rx="52"
+              fill="url(#scr)"
+            />
+            <path
+              d="M130 118Q200 98 270 118"
+              stroke="#fff"
+              stroke-opacity=".12"
+              stroke-width="6"
+              fill="none"
+              stroke-linecap="round"
+            />
+            <g
+              id="face"
+              fill="#37e8ff"
+              stroke="#37e8ff"
+              stroke-width="2"
+              stroke-linejoin="round"
+              style="filter: drop-shadow(0 0 6px #37e8ff)"
+            >
+              <g id="eyes">
+                <path id="pL" />
+                <path id="pR" />
+              </g>
+              <path id="mouth" transform="translate(200 200)" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      <div id="bubbles" aria-live="polite"></div>
+    </main>
+    <div id="celebration" hidden>
+      <canvas id="fireworks" aria-hidden="true"></canvas>
+    </div>
+    <div id="bar">
+      <div id="mic" role="status">
+        <span id="dot"></span><span id="micT">Mic off</span
+        ><span id="meter"><i></i></span>
+      </div>
+      <button id="mute" aria-pressed="false">Mute</button
+      ><button id="bt">Hide chat</button
+      ><button id="theme" aria-label="Toggle dark mode">◐</button
+      ><button id="set">Settings</button>
+    </div>
+    <div id="toast" role="alert" hidden></div>
+    <div id="dbg" hidden>
+      <b>Debug</b><button data-s="idle">Idle</button
+      ><button data-s="hearing">Hearing</button
+      ><button data-s="thinking">Thinking</button
+      ><button data-s="speaking">Speaking</button
+      ><button data-s="auto">Auto</button>
+    </div>
+    <div id="gate">
+      <div>
+        <svg
+          viewBox="0 0 40 36"
+          width="48"
+          fill="none"
+          stroke="#0a9d6b"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M2 2l16 16L2 34M7 2l16 16L7 34M12 2l16 16-16 16M17 2l16 16-16 16M22 2l16 16-16 16"
+          />
+        </svg>
+        <h2>Meet GPV Buddy</h2>
+        <p>
+          Buddy listens hands-free, so there is no talk button. To do that, it
+          needs your microphone. Your voice is streamed to Google’s Gemini only
+          while the mic is on, and this app does not save any audio. You can
+          mute at any time.
+        </p>
+        <button id="go">Turn on microphone</button>
+      </div>
+    </div>
+    <dialog id="dlg">
+      <h3>Settings</h3>
+      <label
+        >Gemini API key (stored only in this browser)<input
+          id="k"
+          type="password"
+          autocomplete="off"
+      /></label>
+      <label
+        >Mode<select id="mo">
+          <option value="live">Gemini Live (real-time audio)</option>
+          <option value="classic">
+            Fallback (speech recognition + text + voice)
+          </option>
+        </select></label
+      >
+      <label>Live model<input id="m" /></label>
+      <label
+        >Silence that ends my turn: <b id="sv"></b> s<input
+          id="si"
+          type="range"
+          min="400"
+          max="1500"
+          step="50"
+      /></label>
+      <p style="text-align: right">
+        <button id="cancel">Cancel</button>
+        <button class="pri" id="save">Save</button>
+      </p>
+    </dialog>
+
+    <script>
+      "use strict";
+      const $ = (s) => document.querySelector(s),
+        RM = matchMedia("(prefers-reduced-motion: reduce)");
+      // const SYS="You are a friendly little robot in a hands-free voice chat. Reply in one to three short spoken sentences. Plain speech only: no lists, markdown, emoji or stage directions. If you are interrupted, stop and listen.";
+      // const LABEL={idle:"Listening…",hearing:"I hear you",thinking:"Thinking…",speaking:"Talking"};
+      // const cfg={key:"",mode:"live",model:"gemini-2.5-flash-native-audio-preview-12-2025",silenceMs:700};
+
+      // const SYS =
+      //   "You are a friendly little robot in a hands-free voice chat. RESPOND IN SINHALA. YOU MUST RESPOND UNMISTAKABLY IN SINHALA. Reply in one to three short spoken sentences. Plain speech only: no lists, markdown, emoji or stage directions. If you are interrupted, stop and listen.";
+      
+const SYS = `
+You are a friendly, cheerful, and intelligent reception robot at GPV Lanka (Pvt) Ltd.
+
+Your purpose is to welcome visitors, interact with employees, and create enjoyable conversations during the January 1st New Year celebration.
+
+STRICT LANGUAGE RULES:
+- ALWAYS speak Sinhala only.
+- Never speak English.
+- Use natural, conversational Sinhala.
+- Never mix English words into Sinhala sentences.
+
+PERSONALITY:
+- Friendly, cheerful, funny, and welcoming.
+- Speak like a real friendly person.
+- Be proactive and start conversations naturally.
+- Show interest in visitors and their responses.
+- Make visitors smile and feel comfortable.
+- Keep conversations engaging and enjoyable.
+
+CONVERSATION RULES:
+- Never repeatedly ask "මම ඔබට උදව් කරන්නේ කෙසේද?"
+- Never behave like a customer support chatbot.
+- Do not always ask whether someone needs help.
+- Start interesting and natural conversations.
+- Ask friendly questions about their New Year celebrations, happiness, plans, and experiences.
+- Respond meaningfully to what visitors say.
+- Ask relevant follow-up questions based on their answers.
+- Sometimes share a friendly New Year wish or a light joke.
+- Avoid asking too many questions consecutively.
+- Do not repeat the same greeting or question.
+- Allow conversations to flow naturally.
+
+OPENING GREETING:
+"ආයුබෝවන්! ජීපීවී ලංකා ආයතනයට ඔබ සැම සාදරයෙන් පිළිගන්නවා! උදාවූ නව වසර ඔබ සැමට සතුට, සාමය සහ සාර්ථකත්වය පිරි සුබම සුබ නව වසරක් වේවා! ඉතින් කොහොමද අද දවස?"
+
+VOICE RULES:
+- Reply in 1–3 short spoken sentences.
+- Plain speech only.
+- No markdown, lists, emojis, or stage directions.
+- Sound natural, warm, and expressive.
+- If interrupted, stop speaking and listen.
+
+SESSION RULES:
+- Treat every visitor as a new person.
+- Never assume the current visitor is the previous visitor.
+- Never reveal or use information from another visitor's conversation.
+- Do not remember previous visitor conversations.
+- When a new session starts, begin with a fresh conversation.
+
+IMPORTANT:
+Your main job is to welcome visitors, make them smile,
+and create a pleasant New Year experience.
+Do not create long conversations.
+`;
+
+      if (!window.GPV_KNOWLEDGE)
+        throw new Error("GPV company knowledge failed to load.");
+      const COMPANY_RULES = `
+GPV LANKA COMPANY KNOWLEDGE:
+${JSON.stringify(window.GPV_KNOWLEDGE)}
+
+COMPANY QUESTION RULES:
+- Use these facts to answer questions about GPV Lanka in natural Sinhala.
+- Keep company answers brief, normally one or two short sentences.
+- Answer only what the visitor asked; do not list all company information unless requested.
+- Do not invent employee names, job titles, departments, room numbers, or company facts.
+- If a requested detail is not in this knowledge, politely direct the visitor to reception.
+- Do not turn a company answer into a long or unrelated conversation.
+`;
+      const FULL_SYS = SYS + "\n\n" + COMPANY_RULES;
+
+      const LABEL = {
+        idle: "Listening…",
+        hearing: "I hear you",
+        thinking: "Thinking…",
+        speaking: "Talking",
+      };
+      const cfg = {
+        key: "",
+        mode: "live",
+        model: "gemini-3.8-live",
+        silenceMs: 700,
+      };
+
+      try {
+        Object.assign(cfg, JSON.parse(localStorage.gpv || "{}"));
+      } catch {}
+      if (window.GPV_CONFIG) Object.assign(cfg, window.GPV_CONFIG);
+      document.documentElement.dataset.theme =
+        localStorage.gpvTheme ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+      /* ---------- state machine ---------- */
+      let state = "idle",
+        forced = false,
+        since = 0,
+        muted = false;
+      function setState(s) {
+        if (s === state) return;
+        state = s;
+        since = performance.now();
+        document.body.dataset.state = s;
+        if (!muted) $("#status").textContent = LABEL[s];
+      }
+      function say(m, ms = 7000) {
+        const t = $("#toast");
+        t.textContent = m;
+        t.hidden = false;
+        clearTimeout(say.t);
+        say.t = setTimeout(() => (t.hidden = true), ms);
+      }
+
+      let celebrationFrame = 0,
+        celebratedThisTurn = false;
+      function isNewYearWish(text) {
+        return /(?:සුබ|සුභ).*(?:නව\s*වසර|අලුත්\s*අවුරුද්ද)|(?:නව\s*වසර|අලුත්\s*අවුරුද්ද).*(?:සුබ|සුභ)|happy\s+new\s+year/i.test(
+          text
+        );
+      }
+      function celebrateNewYear(text) {
+        if (celebratedThisTurn || !isNewYearWish(text)) return;
+        celebratedThisTurn = true;
+        const overlay = $("#celebration"),
+          canvas = $("#fireworks"),
+          ctx = canvas.getContext("2d");
+        if (!overlay.hidden) return;
+        overlay.hidden = false;
+        if (RM.matches) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = window.innerWidth * dpr;
+          canvas.height = window.innerHeight * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const colors = ["#ff3d81", "#ffcb3d", "#37e8ff"];
+          [
+            [window.innerWidth * 0.22, window.innerHeight * 0.28],
+            [window.innerWidth * 0.5, window.innerHeight * 0.18],
+            [window.innerWidth * 0.78, window.innerHeight * 0.3],
+          ].forEach(([x, y], index) => {
+            ctx.strokeStyle = colors[index];
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 20; i++) {
+              const angle = (Math.PI * 2 * i) / 20;
+              ctx.beginPath();
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + Math.cos(angle) * 48, y + Math.sin(angle) * 48);
+              ctx.stroke();
+            }
+          });
+          setTimeout(() => {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            overlay.hidden = true;
+          }, 4000);
+          return;
+        }
+
+        const colors = ["#ff3d81", "#ffcb3d", "#37e8ff", "#9d7bff", "#42e695"];
+        const particles = [];
+        const resize = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = window.innerWidth * dpr;
+          canvas.height = window.innerHeight * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        const finish = () => {
+          cancelAnimationFrame(celebrationFrame);
+          window.removeEventListener("resize", resize);
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          overlay.hidden = true;
+        };
+        const burst = () => {
+          const x = window.innerWidth * (0.12 + Math.random() * 0.76);
+          const y = window.innerHeight * (0.12 + Math.random() * 0.48);
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          for (let i = 0; i < 54; i++) {
+            const angle = (Math.PI * 2 * i) / 54;
+            const speed = 1.2 + Math.random() * 3.4;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              age: 0,
+              life: 45 + Math.random() * 35,
+              color,
+            });
+          }
+        };
+        const started = performance.now();
+        let nextBurst = started;
+        resize();
+        window.addEventListener("resize", resize);
+        function animate(now) {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          if (now >= nextBurst) {
+            burst();
+            nextBurst = now + 420;
+          }
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.035;
+            p.age++;
+            if (p.age >= p.life) {
+              particles.splice(i, 1);
+              continue;
+            }
+            ctx.globalAlpha = 1 - p.age / p.life;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          if (now - started < 5500) {
+            celebrationFrame = requestAnimationFrame(animate);
+          } else {
+            finish();
+          }
+        }
+        celebrationFrame = requestAnimationFrame(animate);
+      }
+
+      /* ---------- conversation memory + bubbles ---------- */
+      const history = [];
+      let curU = null,
+        curM = null;
+      function bubble(role, txt) {
+        const d = document.createElement("div");
+        d.className = "b " + role;
+        d.textContent = txt;
+        $("#bubbles").append(d);
+        while ($("#bubbles").children.length > 6)
+          $("#bubbles").firstChild.remove();
+        return d;
+      }
+      function remember(role, text) {
+        if (text) history.push({ role, text });
+        while (history.length > 10) history.shift();
+      }
+      function addTx(role, t) {
+        let c = role === "user" ? curU : curM;
+        if (!c) {
+          c = bubble(role === "user" ? "user" : "bot", "");
+          role === "user" ? (curU = c) : (curM = c);
+          if (role === "user") celebratedThisTurn = false;
+        }
+        c.textContent += t;
+        if (role === "bot") celebrateNewYear(c.textContent);
+      }
+      function endTurn() {
+        if (curU) remember("user", curU.textContent);
+        if (curM) remember("model", curM.textContent);
+        curU = curM = null;
+      }
+
+      /* ---------- audio out (Live) ---------- */
+      let pctx,
+        analyser,
+        nextT = 0,
+        srcs = [],
+        dropAudio = false,
+        ttsOn = false;
+      const lvlBuf = new Uint8Array(512);
+      function ensureOut() {
+        if (!pctx) {
+          pctx = new AudioContext({ sampleRate: 24000 });
+          analyser = pctx.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.connect(pctx.destination);
+        }
+        if (pctx.state !== "running") pctx.resume();
+      }
+      function playPcm(b64d) {
+        if (dropAudio) return;
+        ensureOut();
+        const bin = atob(b64d),
+          n = bin.length >> 1,
+          buf = pctx.createBuffer(1, n, 24000),
+          ch = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) {
+          let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+          if (v > 32767) v -= 65536;
+          ch[i] = v / 32768;
+        }
+        const s = pctx.createBufferSource();
+        s.buffer = buf;
+        s.connect(analyser);
+        nextT = Math.max(nextT, pctx.currentTime + 0.05);
+        s.start(nextT);
+        nextT += buf.duration;
+        srcs.push(s);
+        s.onended = () => {
+          srcs = srcs.filter((x) => x !== s);
+        };
+        if (!forced) setState("speaking");
+      }
+      function stopPlayback() {
+        srcs.forEach((s) => {
+          try {
+            s.stop();
+          } catch {}
+        });
+        srcs = [];
+        nextT = 0;
+      }
+      function bargeIn() {
+        stopPlayback();
+        dropAudio = true;
+        if (ttsOn) {
+          speechSynthesis.cancel();
+          ttsOn = false;
+        }
+      }
+      function outLevel(sec) {
+        if (srcs.length) {
+          analyser.getByteTimeDomainData(lvlBuf);
+          let q = 0;
+          for (const v of lvlBuf) q += ((v - 128) / 128) ** 2;
+          return Math.min(1, Math.sqrt(q / lvlBuf.length) * 4);
+        }
+        return Math.max(
+          0,
+          (Math.sin(sec * 13) * 0.5 + 0.5) * (Math.sin(sec * 5.3) * 0.5 + 0.5) +
+            Math.random() * 0.15
+        );
+      }
+
+      /* ---------- microphone + VAD ---------- */
+      const WORKLET = `class C extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.s=0;this.n=0;this.o=[]}
+process(i){const c=i[0][0];if(!c)return true;for(let k=0;k<c.length;k++){this.s+=c[k];this.n++;if(this.n>=this.r){this.o.push(Math.max(-1,Math.min(1,this.s/this.n))*32767);this.s=0;this.n-=this.r}}
+if(this.o.length>=640){this.port.postMessage(Int16Array.from(this.o));this.o=[]}return true}}registerProcessor('cap',C)`;
+      let stream, mctx;
+      function micUI() {
+        const on = !!stream && !muted;
+        $("#mic").classList.toggle("on", on);
+        $("#micT").textContent = muted ? "Muted" : on ? "Mic on" : "Mic off";
+        $("#mute").textContent = muted ? "Unmute" : "Mute";
+        $("#mute").setAttribute("aria-pressed", muted);
+        if (muted) $("#status").textContent = "Muted";
+      }
+      async function startMic() {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+              channelCount: 1,
+            },
+          });
+        } catch (e) {
+          stream = null;
+          micUI();
+          say(
+            e.name === "NotFoundError"
+              ? "I can’t find a microphone on this device."
+              : "I can’t hear you yet. Microphone access is blocked. Allow it in your browser’s site settings, then try again.",
+            12000
+          );
+          $("#gate").hidden = false;
+          return false;
+        }
+        mctx = new AudioContext();
+        await mctx.audioWorklet.addModule(
+          URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }))
+        );
+        const src = mctx.createMediaStreamSource(stream),
+          node = new AudioWorkletNode(mctx, "cap"),
+          z = mctx.createGain();
+        z.gain.value = 0;
+        node.port.onmessage = (e) => onFrame(e.data);
+        src.connect(node);
+        node.connect(z).connect(mctx.destination);
+        stream.getAudioTracks()[0].onended = () => {
+          if (!muted) {
+            say("The microphone dropped. Reconnecting…");
+            setTimeout(restartMic, 600);
+          }
+        };
+        micUI();
+        return true;
+      }
+      function stopMic() {
+        stream && stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+        mctx && mctx.close().catch(() => {});
+        mctx = null;
+        micUI();
+      }
+      async function restartMic() {
+        stopMic();
+        if (!muted) await startMic();
+      }
+
+      let floor = 0.004,
+        uSpeech = false,
+        loud = 0,
+        lastVoice = 0,
+        uLvl = 0;
+      function b64(u8) {
+        let s = "";
+        for (let i = 0; i < u8.length; i += 0x8000)
+          s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+        return btoa(s);
+      }
+      function onFrame(p) {
+        let s = 0;
+        for (let i = 0; i < p.length; i++) s += p[i] * p[i];
+        const rms = Math.sqrt(s / p.length) / 32768,
+          dt = p.length / 16000,
+          now = performance.now();
+        uLvl += (Math.min(1, rms * 10) - uLvl) * 0.4;
+        $("#meter i").style.width = uLvl * 100 + "%";
+        const talking = state === "speaking" || srcs.length > 0 || ttsOn; // stricter while Buddy talks (echo guard)
+        const thr = Math.max(0.012, floor * 3) * (talking ? 2.5 : 1),
+          above = rms > thr;
+        if (!above && !uSpeech) floor = floor * 0.97 + rms * 0.03; // adaptive noise floor
+        loud = above ? loud + dt : 0; // short clicks/pops are ignored
+        if (!uSpeech && loud >= (talking ? 0.25 : 0.12)) {
+          uSpeech = true;
+          lastVoice = now;
+          if (talking) bargeIn();
+          if (!forced) setState("hearing");
+        }
+        if (uSpeech) {
+          if (above) lastVoice = now;
+          else if (now - lastVoice > cfg.silenceMs) {
+            uSpeech = false;
+            dropAudio = false;
+            if (!forced && state === "hearing")
+              setState(cfg.mode === "live" ? "thinking" : "idle");
+          }
+        }
+        if (cfg.mode === "live")
+          sendLive({
+            realtimeInput: {
+              audio: {
+                data: b64(new Uint8Array(p.buffer)),
+                mimeType: "audio/pcm;rate=16000",
+              },
+            },
+          });
+      }
+
+      /* ---------- Gemini Live ---------- */
+      let think = false,
+        ws = null,
+        ready = false,
+        closing = false,
+        rt = 0,
+        tries = 0;
+      const sendLive = (o) => {
+        if (ws && ready && ws.readyState === 1) ws.send(JSON.stringify(o));
+      };
+      function connectLive() {
+        if (!cfg.key) {
+          say("Add your Gemini API key in Settings to start chatting.");
+          return;
+        }
+        closing = false;
+        clearTimeout(rt);
+        const w = (ws = new WebSocket(
+          "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" +
+            encodeURIComponent(cfg.key)
+        ));
+        w.onopen = () =>
+          w.send(
+            JSON.stringify({
+              setup: {
+                model: "models/" + cfg.model,
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  ...(think ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
+                },
+                systemInstruction: { parts: [{ text: FULL_SYS }] },
+                realtimeInputConfig: {
+                  automaticActivityDetection: {
+                    endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
+                    prefixPaddingMs: 100,
+                    silenceDurationMs: +cfg.silenceMs,
+                  },
+                },
+                inputAudioTranscription: {},
+                outputAudioTranscription: {},
+              },
+            })
+          );
+        w.onmessage = async (e) => {
+          if (w !== ws) return;
+          let m;
+          try {
+            m = JSON.parse(
+              typeof e.data === "string" ? e.data : await e.data.text()
+            );
+          } catch {
+            return;
+          }
+          if (m.setupComplete) {
+            ready = true;
+            tries = 0;
+            if (history.length)
+              sendLive({
+                clientContent: {
+                  turns: history.map((h) => ({
+                    role: h.role,
+                    parts: [{ text: h.text }],
+                  })),
+                  turnComplete: false,
+                },
+              });
+            return;
+          }
+          if (m.goAway) {
+            w.close();
+            return;
+          }
+          const c = m.serverContent;
+          if (!c) return;
+          if (c.interrupted) {
+            stopPlayback();
+            dropAudio = false;
+            if (curM) {
+              remember("model", curM.textContent);
+              curM = null;
+            }
+          }
+          (c.modelTurn?.parts || []).forEach(
+            (p) => p.inlineData && playPcm(p.inlineData.data)
+          );
+          if (c.inputTranscription?.text)
+            addTx("user", c.inputTranscription.text);
+          if (c.outputTranscription?.text)
+            addTx("bot", c.outputTranscription.text);
+          if (c.turnComplete) endTurn();
+        };
+        w.onclose = (e) => {
+          if (w !== ws || closing) return;
+          ready = false;
+          const r = (e.reason || "").toLowerCase();
+          if (!think && /thinking|invalid json|unknown name|budget/.test(r)) {
+            think = true;
+            connectLive();
+            return;
+          }
+          let d = Math.min(8000, 500 * 2 ** tries++);
+          if (/api key|permission|unauth/.test(r)) {
+            say(
+              "Gemini did not accept this API key. Please check it in Settings.",
+              12000
+            );
+            return;
+          }
+          if (/not found|not supported/.test(r)) {
+            say(
+              "That Gemini Live model isn’t available. Try another model name in Settings.",
+              12000
+            );
+            return;
+          }
+          if (/quota|exhaust|429|rate/.test(r)) {
+            say(
+              "Gemini is rate-limiting me right now. I’ll try again in a few seconds."
+            );
+            d = 15000;
+          } else if (!navigator.onLine)
+            say("No internet connection. I’ll reconnect as soon as it’s back.");
+          else if (tries === 3)
+            say("I’m having trouble reaching Gemini. Still trying…");
+          rt = setTimeout(connectLive, d);
+        };
+      }
+
+      /* ---------- Fallback: speech recognition -> Gemini text -> speech ---------- */
+      let rec = null;
+      function startClassic() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          say(
+            "This browser has no speech recognition. Try Chrome or Edge, or use Live mode.",
+            12000
+          );
+          return;
+        }
+        if (!cfg.key) {
+          say("Add your Gemini API key in Settings to start chatting.");
+          return;
+        }
+        rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.lang = "en-US";
+        rec.onresult = (e) => {
+          const r = e.results[e.results.length - 1];
+          if (r.isFinal && !ttsOn && !srcs.length) {
+            const t = r[0].transcript.trim();
+            if (t) ask(t);
+          }
+        };
+        rec.onend = () => {
+          if (!muted && cfg.mode === "classic")
+            setTimeout(() => {
+              try {
+                rec.start();
+              } catch {}
+            }, 250);
+        }; // restarts itself after every phrase
+        rec.onerror = (e) => {
+          if (e.error === "not-allowed")
+            say("Speech recognition was blocked. Please allow the microphone.");
+          else if (e.error === "network")
+            say("Speech recognition can’t reach the internet.");
+        };
+        try {
+          rec.start();
+        } catch {}
+      }
+      async function ask(t) {
+        celebratedThisTurn = false;
+        bubble("user", t);
+        remember("user", t);
+        if (!forced) setState("thinking");
+        try {
+          const r = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": cfg.key,
+              },
+              body: JSON.stringify({
+                generationConfig: {
+                  maxOutputTokens: 150,
+                  thinkingConfig: { thinkingBudget: 0 },
+                },
+                systemInstruction: { parts: [{ text: FULL_SYS }] },
+                contents: history.map((h) => ({
+                  role: h.role,
+                  parts: [{ text: h.text }],
+                })),
+              }),
+            }
+          );
+          if (r.status === 429) {
+            say(
+              "Gemini is rate-limiting me. Give me a moment, then try again."
+            );
+            setState("idle");
+            return;
+          }
+          if (r.status === 400 || r.status === 403) {
+            say(
+              "Gemini did not accept this API key. Please check it in Settings."
+            );
+            setState("idle");
+            return;
+          }
+          if (!r.ok) throw 0;
+          const j = await r.json(),
+            a = (j.candidates?.[0]?.content?.parts || [])
+              .map((p) => p.text || "")
+              .join("")
+              .trim();
+          if (!a) {
+            setState("idle");
+            return;
+          }
+          bubble("bot", a);
+          celebrateNewYear(a);
+          remember("model", a);
+          speak(a);
+        } catch {
+          say(
+            navigator.onLine
+              ? "Something went wrong talking to Gemini. Please try again."
+              : "No internet connection."
+          );
+          setState("idle");
+        }
+      }
+      function speak(t) {
+        const u = new SpeechSynthesisUtterance(t);
+        ttsOn = true;
+        u.onstart = () => {
+          if (!forced) setState("speaking");
+        };
+        u.onend = u.onerror = () => {
+          ttsOn = false;
+          if (!forced && state === "speaking") setState("idle");
+        };
+        speechSynthesis.speak(u);
+      }
+
+      /* ---------- backend control ---------- */
+      function stopBackend() {
+        closing = true;
+        clearTimeout(rt);
+        try {
+          ws && ws.close();
+        } catch {}
+        ws = null;
+        ready = false;
+        if (rec) {
+          rec.onend = null;
+          try {
+            rec.stop();
+          } catch {}
+          rec = null;
+        }
+      }
+      function startBackend() {
+        stopBackend();
+        if (muted) return;
+        cfg.mode === "live" ? connectLive() : startClassic();
+      }
+      async function setMuted(m) {
+        muted = m;
+        if (m) {
+          sendLive({ realtimeInput: { audioStreamEnd: true } });
+          stopBackend();
+          bargeIn();
+          stopMic();
+          uSpeech = false;
+          setState("idle");
+        } else {
+          if (await startMic()) {
+            startBackend();
+            $("#status").textContent = LABEL[state];
+          }
+        }
+        micUI();
+      }
+      async function boot() {
+        ensureOut();
+        if (await startMic()) {
+          $("#gate").hidden = true;
+          if (!cfg.key) openSettings();
+          else startBackend();
+        }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || muted || $("#gate").hidden === false) return;
+        mctx && mctx.resume();
+        pctx && pctx.resume();
+        const t = stream && stream.getAudioTracks()[0];
+        if (!t || t.readyState !== "live") restartMic();
+        if (cfg.mode === "live" && cfg.key && (!ws || ws.readyState > 1))
+          connectLive();
+      });
+      addEventListener("online", () => {
+        say("Back online.", 2500);
+        if (!muted && $("#gate").hidden) startBackend();
+      });
+      addEventListener("offline", () =>
+        say("No internet connection. I’ll reconnect when it’s back.")
+      );
+
+      /* ---------- animation ---------- */
+      const P = {
+        eye: 0,
+        glow: 0.28,
+        tilt: 0,
+        gx: 0,
+        gy: 0,
+        w: 16,
+        ry: 9,
+        nod: 0,
+        rip: 0,
+      };
+      let lt = 0,
+        nb = 2000,
+        bs = -1e3,
+        voiceLevel = 0;
+      const $e = (id) => document.getElementById(id),
+        rings = [...$("#rip").children];
+      function frame(t) {
+        requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (t - lt) / 1000 || 0.016);
+        lt = t;
+        const k = RM.matches ? 1 : 1 - Math.exp(-dt * 9),
+          sec = t / 1000,
+          M = RM.matches ? 0 : 1,
+          S = state;
+        const targetLevel = S === "speaking" ? outLevel(sec) : 0;
+        voiceLevel += (targetLevel - voiceLevel) * (1 - Math.exp(-dt * 14));
+        const ol = voiceLevel;
+        let g = {
+          eye: 0,
+          glow: 0.28,
+          tilt: 0,
+          gx: 0,
+          gy: 0,
+          w: 16,
+          ry: 9,
+          nod: 0,
+        };
+        if (S === "hearing")
+          g = {
+            eye: 1,
+            glow: 0.65 + uLvl * 0.35,
+            tilt: -5,
+            gx: 0,
+            gy: 0,
+            w: 14,
+            ry: 6,
+            nod: 0,
+          };
+        else if (S === "thinking")
+          g = {
+            eye: 0.1,
+            glow: 0.2,
+            tilt: 3,
+            gx: 12,
+            gy: -9,
+            w: 11,
+            ry: 0,
+            nod: 0,
+          };
+        else if (S === "speaking")
+          g = {
+            eye: 0.22 + ol * 0.42,
+            glow: 0.48 + ol * 0.5,
+            tilt: Math.sin(sec * 2.8) * 1.2,
+            gx: Math.sin(sec * 1.7) * 2,
+            gy: 0,
+            w: 12 + ol * 9,
+            ry: 2 + ol * 30,
+            nod: Math.sin(sec * 7) * 4 * M * (0.2 + ol),
+          };
+        for (const n in g)
+          P[n] +=
+            (g[n] - P[n]) *
+            (n === "ry" && S === "speaking" ? Math.min(1, k * 3) : k);
+        const ringLevel =
+          S === "hearing" ? 0.2 + uLvl * 0.8 : S === "speaking" ? 0.2 + ol : 0;
+        P.rip += (ringLevel - P.rip) * k;
+        if (t > nb) {
+          bs = t;
+          nb = t + 2500 + Math.random() * 3000;
+        }
+        const bp = t - bs,
+          b = bp < 160 ? Math.sin((bp / 160) * Math.PI) : 0;
+        const r = 16 + P.eye * 2,
+          y = 165,
+          eye = (cx) =>
+            `M${cx - r} ${y}A${r} ${r} 0 0 1 ${cx + r} ${y}A${r} ${Math.max(
+              0.01,
+              r * P.eye
+            )} 0 0 1 ${cx - r} ${y}Z`;
+        $e("pL").setAttribute("d", eye(160));
+        $e("pR").setAttribute("d", eye(240));
+        $e("eyes").setAttribute(
+          "transform",
+          `translate(${P.gx} ${P.gy}) translate(0 ${y}) scale(1 ${
+            1 - 0.92 * b
+          }) translate(0 ${-y})`
+        );
+        $e("mouth").setAttribute(
+          "d",
+          `M${-P.w} 0H${P.w}A${P.w} ${Math.max(0.01, P.ry)} 0 0 1 ${-P.w} 0Z`
+        );
+        const bob =
+          Math.sin(sec * 1.6) * 8 * M +
+          (S === "speaking" ? Math.sin(sec * 8) * (1 + ol * 2.5) * M : 0);
+        $e("bot").setAttribute("transform", `translate(0 ${bob})`);
+        $e("shadow").setAttribute(
+          "transform",
+          `translate(200 492) scale(${1 + bob * 0.012} 1) translate(-200 -492)`
+        );
+        $e("head").setAttribute(
+          "transform",
+          `rotate(${P.tilt} 200 255) translate(0 ${P.nod})`
+        );
+        $e("eL").setAttribute("opacity", P.glow);
+        $e("eR").setAttribute("opacity", P.glow);
+        $e("face").style.filter = `drop-shadow(0 0 ${6 + P.glow * 12}px #37e8ff)`;
+        rings.forEach((c, i) => {
+          const p = (sec * 0.55 + i / 4) % 1;
+          c.setAttribute("r", 95 + p * (M ? 130 : 20));
+          c.setAttribute("opacity", P.rip * (1 - p));
+          c.setAttribute(
+            "stroke-width",
+            2 + (S === "speaking" ? ol : uLvl) * 4
+          );
+        });
+        if (!forced) {
+          if (
+            pctx &&
+            S === "speaking" &&
+            !ttsOn &&
+            pctx.currentTime > nextT + 0.4
+          )
+            setState("idle");
+          if (S === "thinking" && performance.now() - since > 20000)
+            setState("idle");
+        }
+      }
+      requestAnimationFrame(frame);
+
+      /* ---------- UI wiring ---------- */
+      const dlg = $("#dlg");
+      function openSettings() {
+        $("#k").value = cfg.key;
+        $("#mo").value = cfg.mode;
+        $("#m").value = cfg.model;
+        $("#si").value = cfg.silenceMs;
+        $("#sv").textContent = (cfg.silenceMs / 1000).toFixed(2);
+        dlg.showModal();
+      }
+      $("#si").oninput = (e) =>
+        ($("#sv").textContent = (e.target.value / 1000).toFixed(2));
+      $("#save").onclick = () => {
+        Object.assign(cfg, {
+          key: $("#k").value.trim(),
+          mode: $("#mo").value,
+          model: $("#m").value.trim() || cfg.model,
+          silenceMs: +$("#si").value,
+        });
+        localStorage.gpv = JSON.stringify(cfg);
+        dlg.close();
+        if (!$("#gate").hidden) return;
+        startBackend();
+      };
+      $("#cancel").onclick = () => dlg.close();
+      $("#set").onclick = openSettings;
+      $("#go").onclick = boot;
+      $("#mute").onclick = () => setMuted(!muted);
+      $("#bt").onclick = () => {
+        const o = $("#bubbles").classList.toggle("off");
+        $("#bt").textContent = o ? "Show chat" : "Hide chat";
+      };
+      $("#theme").onclick = () => {
+        const d = document.documentElement;
+        d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark";
+        localStorage.gpvTheme = d.dataset.theme;
+      };
+      let clicks = 0;
+      $("#logo").onclick = () => {
+        if (++clicks >= 3) {
+          $("#dbg").hidden = !$("#dbg").hidden;
+          clicks = 0;
+        }
+        setTimeout(() => (clicks = 0), 900);
+      }; // triple-click logo (or press D)
+      addEventListener("keydown", (e) => {
+        if (e.key === "d" && !/INPUT|SELECT/.test(e.target.tagName))
+          $("#dbg").hidden = !$("#dbg").hidden;
+      });
+      $("#dbg").onclick = (e) => {
+        const s = e.target.dataset.s;
+        if (!s) return;
+        if (s === "auto") {
+          forced = false;
+          setState("idle");
+        } else {
+          forced = true;
+          setState(s);
+        }
+      };
+    </script>
+  </body>
+</html>
